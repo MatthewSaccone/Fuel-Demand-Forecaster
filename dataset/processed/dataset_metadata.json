@@ -1,0 +1,36 @@
+{
+  "requested_start": "1991-02-08",
+  "requested_end": "2025-12-26",
+  "first_target": "1992-02-07",
+  "last_target": "2025-12-26",
+  "raw_weeks": 1821,
+  "processed_weeks": 1769,
+  "warmup_weeks": 52,
+  "missing_raw_values": {
+    "gasoline_demand": 0,
+    "gasoline_price": 0,
+    "crude_oil_price": 13,
+    "gasoline_inventory": 0
+  },
+  "predictor_fill": "forward only, at most 2 weeks",
+  "target": "gasoline_demand",
+  "target_units": "thousand barrels/day",
+  "features": [
+    "gasoline_demand_lag_2",
+    "gasoline_demand_lag_4",
+    "gasoline_demand_lag_13",
+    "gasoline_demand_lag_52",
+    "gasoline_demand_mean_4",
+    "gasoline_demand_mean_13",
+    "gasoline_price_lag_2",
+    "crude_oil_price_lag_2",
+    "gasoline_inventory_lag_2",
+    "week_sin",
+    "week_cos",
+    "federal_holiday_count"
+  ],
+  "forecast_origin": "previous Friday; measured predictors at target minus >=2 weeks",
+  "vintage_limitation": "Current revised historical releases, not real-time archival vintages; publication timing approximated.",
+  "processed_sha256": "e3c945c0abd5f4d0c7fcd807f84362fe51069698667206a793ccebea561d92d1",
+  "source_manifest_sha256": "f0b75b9a537cbfcee6ebc0a60761c6015cb7f8bbfafcdbbb32d34b996e7a25bf"
+}

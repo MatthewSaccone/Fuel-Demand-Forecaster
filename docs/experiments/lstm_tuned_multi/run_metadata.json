@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "dataset_pretest_hash": "a535e1f2ddd1a370eb48b419430746899f6304e8ad98ce790363905910844c55",
+  "pretest_rows": 1414,
+  "features": [
+    "gasoline_demand_lag_2",
+    "gasoline_demand_lag_4",
+    "gasoline_demand_lag_13",
+    "gasoline_demand_lag_52",
+    "gasoline_demand_mean_4",
+    "gasoline_demand_mean_13",
+    "gasoline_price_lag_2",
+    "crude_oil_price_lag_2",
+    "gasoline_inventory_lag_2",
+    "week_sin",
+    "week_cos",
+    "federal_holiday_count"
+  ],
+  "trial": {
+    "lookback": 12,
+    "hidden_size": 64,
+    "layers": 2,
+    "dropout": 0.1,
+    "lr": 0.003,
+    "batch_size": 32,
+    "mode": "direct",
+    "loss": "mae",
+    "weight_decay": 0.0001,
+    "shuffle": true
+  },
+  "refit_epochs": 10,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "validation_metrics": {
+    "MAE": 193.9119082331376,
+    "RMSE": 242.68939459372456,
+    "R2": 0.6165332640490009,
+    "MAPE": 2.165033582037629
+  },
+  "validation_persistence": {
+    "MAE": 246.76241134751774,
+    "RMSE": 322.61854712702836,
+    "R2": 0.32235106152766835,
+    "MAPE": 2.7455979025406805
+  },
+  "selection_metric": "RMSE",
+  "validation_folds": [
+    {
+      "fit_last": "2008-05-09 00:00:00",
+      "validation_first": "2008-05-23 00:00:00",
+      "validation_last": "2013-10-11 00:00:00"
+    },
+    {
+      "fit_last": "2013-10-04 00:00:00",
+      "validation_first": "2013-10-18 00:00:00",
+      "validation_last": "2019-03-08 00:00:00"
+    }
+  ],
+  "epochs_cap": 80,
+  "patience": 12,
+  "torch_version": "2.14.1+cpu",
+  "device": "cpu",
+  "threads": 1,
+  "selected_trial": 23,
+  "evaluation_device": "cpu",
+  "evaluation_threads": 1,
+  "test_first": "2019-03-22 00:00:00",
+  "test_last": "2025-12-26 00:00:00",
+  "test_rows": 354,
+  "test_dataset_hash": "1c89873abdc4e03d37a37fcd5973ed08bd2ed78a0527925656c13e70c43f64b4",
+  "limitation": "Previously inspected test period; exploratory comparison, not a new untouched holdout."
+}
