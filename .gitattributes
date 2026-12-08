@@ -1,0 +1,14 @@
+# Normalize source and documentation on all platforms.
+* text=auto eol=lf
+
+# Preserve the exact bytes of frozen evidence and source manifests.
+# These files have recorded SHA-256 checksums; do not normalize line endings.
+dataset/raw/** -text
+dataset/processed/** -text
+results/lstm/** -text
+docs/experiments/** -text
+
+# Binary files
+*.xls binary
+*.xlsx binary
+*.png binary

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "pretest_hash": "a535e1f2ddd1a370eb48b419430746899f6304e8ad98ce790363905910844c55",
+  "base_rows": 1769,
+  "base_end": "2025-12-26",
+  "features": [
+    "gasoline_demand_lag_2",
+    "gasoline_demand_lag_4",
+    "gasoline_demand_lag_13",
+    "gasoline_demand_lag_52",
+    "gasoline_demand_mean_4",
+    "gasoline_demand_mean_13",
+    "gasoline_price_lag_2",
+    "crude_oil_price_lag_2",
+    "gasoline_inventory_lag_2",
+    "week_sin",
+    "week_cos",
+    "federal_holiday_count"
+  ],
+  "epochs": 26,
+  "best": {
+    "period": 52,
+    "weight": 1.0,
+    "guard": false,
+    "MAE": 192.16166611258865,
+    "RMSE": 243.2573715309268,
+    "R2": 0.6147362747206586,
+    "MAPE": 2.1406513881944678
+  },
+  "validation_persistence": {
+    "MAE": 246.76241134751774,
+    "RMSE": 322.61854712702836,
+    "R2": 0.32235106152766835,
+    "MAPE": 2.7455979025406805
+  },
+  "limitation": "Exploratory design after inspection of 2019\u20132025; validation folds reused."
+}
