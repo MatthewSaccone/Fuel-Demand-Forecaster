@@ -7,7 +7,7 @@ A Western University group machine-learning project comparing XGBoost, Random Fo
 | Resource | Purpose |
 |---|---|
 | [Final notebook](final.ipynb) | Shared data, feature engineering, model implementations and comparison |
-| [Results](results/README.md) | Final LSTM tables, predictions and report-ready plots |
+| [Results](results/README.md) | Final LSTM and SVR tables, predictions and report-ready plots |
 | [Dataset](dataset/README.md) | Frozen data, sources, units and preprocessing |
 | [Experimental protocol](docs/CONTRIBUTING.md) | Model-owner instructions and fair evaluation rules |
 | [LSTM methodology](docs/LSTM-FINAL.md) | Selected architecture and reproduction commands |
@@ -75,7 +75,7 @@ outputs/              Local generated runs (ignored by Git)
 | LSTM | Matthew S. |
 | SVR | Issar |
 
-The LSTM and SVR are implemented and evaluated (see [SVR methodology](docs/SVR-FINAL.md) and `results/svr/`). The XGBoost and Random Forest cells are still placeholders; owners should complete their own sections following [the shared protocol](docs/CONTRIBUTING.md). No unmeasured cross-model ranking is reported.
+The Random Forest, LSTM and SVR are implemented and compared in Section 5 of the [final notebook](final.ipynb); the three are statistically tied, and all beat the persistence baseline on typical weekly error. The XGBoost section is still a placeholder; its owner should complete it following [the shared protocol](docs/CONTRIBUTING.md).
 
 ## Reproduce the final LSTM
 

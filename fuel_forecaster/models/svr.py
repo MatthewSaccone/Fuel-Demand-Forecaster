@@ -297,7 +297,8 @@ def diebold_mariano(actual, a, b, loss='squared') -> dict:
 
 
 def forecast(frame: pd.DataFrame, config: SVRConfig, dates=None) -> pd.DataFrame:
-    """Selected protocol, a single-fit ablation and the two baselines on ``dates``."""
+    """Forecasts for ``dates`` under the selected refit schedule and under a single fit
+    (trained once on labels released before the first date), plus the two baselines."""
     dates = test_dates(frame) if dates is None else pd.DatetimeIndex(dates)
     features, y = build_features(frame), frame[TARGET]
     rolling = walk_forward(config, features, y, dates)
@@ -308,7 +309,11 @@ def forecast(frame: pd.DataFrame, config: SVRConfig, dates=None) -> pd.DataFrame
                          'fit_last': rolling['fit_last'], 'single_fit_last': single['fit_last']}, index=dates)
 
 
-MODELS = {'SVR': 'svr', 'SVR (single fit, ablation)': 'svr_single_fit',
+# Report labels. The frozen config refits every 4 weeks; the single fit is trained once
+# before the first forecast date, like the other group models in the main comparison.
+REFIT = 'SVR (refit every 4 weeks)'
+SINGLE = 'SVR (single fit)'
+MODELS = {REFIT: 'svr', SINGLE: 'svr_single_fit',
           'Persistence': 'persistence', 'Seasonal naive': 'seasonal_naive'}
 
 
@@ -323,22 +328,31 @@ def save_plots(pred: pd.DataFrame, yearly: pd.DataFrame, out: Path, title: str):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
+
     fig, ax = plt.subplots(figsize=(11, 4.2))
     ax.plot(pred.index, pred.actual, color='black', lw=1.2, label='Actual')
-    ax.plot(pred.index, pred.svr, color='0.35', ls='--', lw=1.2, label='SVR')
+    ax.plot(pred.index, pred.svr, color='0.35', ls='--', lw=1.2, label=REFIT)
     ax.plot(pred.index, pred.persistence, color='0.65', ls=':', lw=1.2, label='Persistence')
     ax.set(ylabel='Thousand barrels/day', xlabel='Target week', title=title)
-    ax.legend(frameon=False, ncol=3); ax.grid(axis='y', alpha=.2)
-    fig.tight_layout(); fig.savefig(out / 'forecasts.png', dpi=220); plt.close(fig)
+    ax.legend(frameon=False, ncol=3)
+    ax.grid(axis='y', alpha=.2)
+    fig.tight_layout()
+    fig.savefig(out / 'forecasts.png', dpi=220)
+    plt.close(fig)
+
     if yearly.year.nunique() > 1:
+        styles = {REFIT: ('0.1', '-'), SINGLE: ('0.45', '-.'),
+                  'Persistence': ('0.6', ':'), 'Seasonal naive': ('0.75', '--')}
         fig, ax = plt.subplots(figsize=(9, 4))
         piv = yearly.reset_index(names='model').pivot(index='year', columns='model', values='RMSE')
-        for m, (col, ls) in {'SVR': ('0.1', '-'), 'SVR (single fit, ablation)': ('0.45', '-.'),
-                             'Persistence': ('0.6', ':'), 'Seasonal naive': ('0.75', '--')}.items():
+        for m, (col, ls) in styles.items():
             ax.plot(piv.index, piv[m], color=col, ls=ls, marker='o', label=m)
         ax.set(xlabel='Year', ylabel='RMSE (thousand barrels/day)', title='Yearly forecast error')
-        ax.legend(frameon=False, fontsize=8); ax.grid(axis='y', alpha=.2)
-        fig.tight_layout(); fig.savefig(out / 'yearly_rmse.png', dpi=220); plt.close(fig)
+        ax.legend(frameon=False, fontsize=8)
+        ax.grid(axis='y', alpha=.2)
+        fig.tight_layout()
+        fig.savefig(out / 'yearly_rmse.png', dpi=220)
+        plt.close(fig)
 
 
 def extended_frame(frame: pd.DataFrame, end: str, raw_dir: Path | None = None) -> pd.DataFrame:

@@ -15,13 +15,13 @@
   "weeks": 48,
   "refits": 12,
   "metrics": {
-    "SVR": {
+    "SVR (refit every 4 weeks)": {
       "MAE": 166.36956695167927,
       "RMSE": 212.07012516250012,
       "R2": 0.4873290958329738,
       "MAPE": 1.9254194891711567
     },
-    "SVR (single fit, ablation)": {
+    "SVR (single fit)": {
       "MAE": 165.93243390091482,
       "RMSE": 212.46818573074097,
       "R2": 0.48540269910763345,
@@ -42,11 +42,11 @@
   },
   "rmse_excluding_2020": null,
   "diebold_mariano": {
-    "SVR vs SVR (single fit, ablation) (squared)": {
+    "SVR vs SVR (single fit) (squared)": {
       "statistic": -0.557797547754581,
       "p_value": 0.5796299683348424
     },
-    "SVR vs SVR (single fit, ablation) (absolute)": {
+    "SVR vs SVR (single fit) (absolute)": {
       "statistic": 0.5167342219006679,
       "p_value": 0.607764801808699
     },
@@ -67,7 +67,7 @@
       "p_value": 0.032650643016548346
     }
   },
-  "seconds": 0.5,
+  "seconds": 0.6,
   "protocol": "walk-forward; refit every config.refit_every weeks on labels released by the forecast origin (target - 2 weeks); features use demand lagged >= 2 weeks",
   "limitations": "Test weeks were inspected during earlier LSTM and SVR work, so 2019-2025 is exploratory. EIA data are revised vintages with approximated publication delays."
 }

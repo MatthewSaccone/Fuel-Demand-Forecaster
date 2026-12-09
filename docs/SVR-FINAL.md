@@ -75,15 +75,18 @@ These weeks were inspected during the earlier LSTM and SVR v1 work, so the numbe
 
 | Model | MAE | RMSE | R² | MAPE |
 |---|---:|---:|---:|---:|
-| **SVR** | 332.93 | **533.74** | **0.3416** | **4.13%** |
-| SVR, single fit (ablation) | 342.54 | 540.11 | 0.3256 | 4.23% |
+| **SVR (refit every 4 weeks)** | 332.93 | **533.74** | **0.3416** | **4.13%** |
+| SVR (single fit) | 342.54 | 540.11 | 0.3256 | 4.23% |
 | SVR v1 (archived) | 350.01 | 546.61 | 0.3095 | 4.33% |
+| Random Forest (single fit) | 334.94 | 553.93 | 0.2909 | 4.21% |
 | LSTM (fixed tuned) | 335.49 | 562.02 | 0.2700 | 4.22% |
 | LSTM (annual retraining) | 330.46 | 558.45 | 0.2793 | 4.16% |
 | Persistence | 397.91 | 552.88 | 0.2935 | 4.74% |
 | Seasonal naive | 610.46 | 933.75 | −1.0150 | 7.44% |
 
-RMSE excluding 2020: SVR 351.66, persistence 481.14.
+In the notebook's main comparison (models trained once), the entry is **SVR (single fit)**; the refitted SVR is compared with the annually retrained LSTM.
+
+RMSE excluding 2020: SVR (refit) 351.66, SVR (single fit) 363.64, Random Forest 347.5, LSTM fixed 352.4, LSTM annual 345.2, persistence 481.14. The SVR's overall RMSE lead over the other models comes from 2020, where it missed the collapse by less; in other years they are level or slightly ahead.
 
 | Year | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -102,7 +105,7 @@ Diebold–Mariano tests (h = 1, Harvey correction) on the 354 errors (squared lo
 | LSTM (annual retraining) | 0.37 | 0.82 |
 | SVR v1 | 0.51 | 0.11 |
 
-The SVR's absolute errors are significantly smaller than persistence's. Its leads over the LSTMs and SVR v1 are not significant at 5%; the squared-loss tests are dominated by the 2020 weeks.
+The SVR's absolute errors are significantly smaller than persistence's. Its leads over the LSTMs and SVR v1 are not significant at 5%; the squared-loss tests are dominated by the 2020 weeks. The notebook (Section 5.4) runs the same test for the single-fit models: SVR vs Random Forest p = 0.58 / 0.46, and no pair of models differs significantly.
 
 ## 6. 2026 holdout
 48 weeks, 2026-01-02 to 2026-11-27, rebuilt in memory from the archived raw files (the frozen processed CSV is unchanged). Same walk-forward protocol. The 2026 weeks were not used in any v2 design or selection decision. They were scored once before with SVR v1, so treat this as a near out-of-sample check, not a pristine one.
@@ -120,6 +123,6 @@ Diebold–Mariano (squared / absolute): SVR vs persistence p = 0.001 / < 0.001; 
 ## 7. Limitations
 - 2019–2025 is exploratory (inspected before this model was built). The 2026 holdout has now been used for SVR v1 and v2; do not tune on it further.
 - The SVR's inputs differ from the shared 312-column window on purpose. All inputs come from the same frozen dataset under the same release rule, but the comparison is between full forecasting approaches, not between learners on identical inputs.
-- The SVR refits every 4 weeks on released test-period labels (as the adaptive LSTM does annually); the single-fit ablation is reported for a like-for-like comparison with single-fit models.
+- The SVR refits every 4 weeks on released test-period labels (as the adaptive LSTM does annually); the single-fit version is the like-for-like entry in the main comparison with the other single-fit models.
 - EIA values are revised vintages; publication delays are approximated (same as all models).
 - The search is slow (~1.75 h on 10 cores) because 1,512 stage-1 configurations each refit 41 times; `final` and `holdout` take seconds.

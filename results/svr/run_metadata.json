@@ -15,13 +15,13 @@
   "weeks": 354,
   "refits": 89,
   "metrics": {
-    "SVR": {
+    "SVR (refit every 4 weeks)": {
       "MAE": 332.93118363126615,
       "RMSE": 533.7378350289682,
       "R2": 0.341622568700926,
       "MAPE": 4.133655382114144
     },
-    "SVR (single fit, ablation)": {
+    "SVR (single fit)": {
       "MAE": 342.5396481021908,
       "RMSE": 540.1099511239221,
       "R2": 0.3258084366245476,
@@ -41,17 +41,17 @@
     }
   },
   "rmse_excluding_2020": {
-    "SVR": 351.6589355766982,
-    "SVR (single fit, ablation)": 363.6415772610407,
+    "SVR (refit every 4 weeks)": 351.6589355766982,
+    "SVR (single fit)": 363.6415772610407,
     "Persistence": 481.13792407869386,
     "Seasonal naive": 747.3460948118104
   },
   "diebold_mariano": {
-    "SVR vs SVR (single fit, ablation) (squared)": {
+    "SVR vs SVR (single fit) (squared)": {
       "statistic": -1.3450555299565894,
       "p_value": 0.1794707840757001
     },
-    "SVR vs SVR (single fit, ablation) (absolute)": {
+    "SVR vs SVR (single fit) (absolute)": {
       "statistic": -2.1313603018843326,
       "p_value": 0.033749816276371275
     },
@@ -72,7 +72,7 @@
       "p_value": 1.317788617060614e-19
     }
   },
-  "seconds": 1.6,
+  "seconds": 1.7,
   "protocol": "walk-forward; refit every config.refit_every weeks on labels released by the forecast origin (target - 2 weeks); features use demand lagged >= 2 weeks",
   "limitations": "Test weeks were inspected during earlier LSTM and SVR work, so 2019-2025 is exploratory. EIA data are revised vintages with approximated publication delays."
 }
