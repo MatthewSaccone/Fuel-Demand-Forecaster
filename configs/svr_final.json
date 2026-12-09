@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "model": "SVR",
+  "config": {
+    "feature_set": "through_market",
+    "anchor": "mean4",
+    "kernel": "rbf",
+    "C": 3.0,
+    "gamma_scale": 0.1,
+    "epsilon": 1.0,
+    "refit_every": 4,
+    "window": null
+  },
+  "validation": {
+    "first": "2009-01-02",
+    "last": "2019-03-08",
+    "weeks": 532,
+    "MAE": 188.5944408195334,
+    "RMSE": 237.18647910971413,
+    "R2": 0.645564861639913,
+    "MAPE": 2.0993522301262106
+  },
+  "validation_persistence": {
+    "MAE": 253.7687969924812,
+    "RMSE": 329.31017270898883,
+    "R2": 0.3167695593471579,
+    "MAPE": 2.8240562750271545
+  },
+  "configs_searched": 1582,
+  "selection": "Walk-forward validation RMSE then MAE; stage 1 at a 13-week refit, stage 2 refit frequency and window for the top 10. No test weeks used.",
+  "seconds": 6342.9
+}

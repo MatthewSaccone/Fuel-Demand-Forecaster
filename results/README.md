@@ -32,3 +32,16 @@ This directory is the tracked evidence for the selected LSTM. Other algorithms s
 [RMSE comparison](lstm/holdout/rmse.png)
 
 The 48-week period is shorter than the 52-week refit schedule, so one fit occurs. Historical persistence still has the lowest RMSE; the LSTM wins MAE/MAPE and beats both baselines in 2026. No comparisons with the other three ML algorithms have been established. Data are EIA revised historical values, not real-time vintages. For earlier experiments see [the archive](../docs/experiments/README.md), for methodology see [the final LSTM guide](../docs/LSTM-FINAL.md), and for frozen parameters see [configuration](../configs/lstm_final.json).
+
+## SVR (independent model; see [SVR methodology](../docs/SVR-FINAL.md))
+
+Walk-forward RBF SVR on its own 48 features, refitted every 4 weeks on released labels; selected on 2009–2019 validation only ([configuration](../configs/svr_final.json)).
+
+| Period | MAE | RMSE | R² | MAPE |
+|---|---:|---:|---:|---:|
+| 2019–2025 (354 weeks, exploratory) | 332.93 | 533.74 | 0.3416 | 4.13% |
+| 2026 (48 weeks) | 166.37 | 212.07 | 0.4873 | 1.93% |
+
+[Metrics](svr/metrics.csv) · [Predictions and fit dates](svr/predictions.csv) · [Yearly metrics](svr/yearly_metrics.csv) · [Metadata](svr/run_metadata.json) · [Forecasts](svr/forecasts.png) · [Yearly RMSE](svr/yearly_rmse.png) · [2026 metrics](svr/holdout_metrics.csv) · [2026 predictions](svr/holdout_predictions.csv) · [2026 forecasts](svr/holdout_forecasts.png)
+
+The SVR's leads over the LSTM are not statistically significant (Diebold–Mariano p ≥ 0.14). Its inputs and refit schedule differ from the LSTM's by design, so this compares forecasting approaches, not learners on identical inputs.

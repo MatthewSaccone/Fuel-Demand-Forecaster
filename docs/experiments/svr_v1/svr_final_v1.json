@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "model": "SVR",
+  "config": {
+    "feature_set": "current",
+    "target": "residual",
+    "kernel": "linear",
+    "C": 0.3,
+    "gamma_scale": 1.0,
+    "epsilon": 1.5
+  },
+  "selection": "Pooled RMSE on the LSTM validation folds; 2,066 configs; no test data used.",
+  "validation_rmse": 245.4026813711427,
+  "validation_persistence_rmse": 322.61854712702836
+}

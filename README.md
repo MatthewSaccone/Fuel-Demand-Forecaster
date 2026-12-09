@@ -11,6 +11,7 @@ A Western University group machine-learning project comparing XGBoost, Random Fo
 | [Dataset](dataset/README.md) | Frozen data, sources, units and preprocessing |
 | [Experimental protocol](docs/CONTRIBUTING.md) | Model-owner instructions and fair evaluation rules |
 | [LSTM methodology](docs/LSTM-FINAL.md) | Selected architecture and reproduction commands |
+| [SVR methodology](docs/SVR-FINAL.md) | SVR selection, results and reproduction commands |
 | [Experiment archive](docs/experiments/README.md) | Previous trials, metrics, configurations and predictions |
 
 ## Quick start
@@ -55,6 +56,7 @@ fuel_forecaster/
   tuning.py           Historical tuning experiments
   adaptive.py         Adaptive and hybrid experiments
   final_lstm.py       Final reproducible LSTM runner
+  models/svr.py       SVR model, validation search and runner
 results/              Curated, tracked final results and plots
 docs/                 Methodology, contributor guide and experiment archive
 scripts/              Notebook integration and maintenance helpers
@@ -73,7 +75,7 @@ outputs/              Local generated runs (ignored by Git)
 | LSTM | Matthew S. |
 | SVR | Issar |
 
-The LSTM is implemented and evaluated. The other model cells in the inspected snapshot were placeholders; owners should complete their own sections following [the shared protocol](docs/CONTRIBUTING.md). No unmeasured cross-model ranking is reported.
+The LSTM and SVR are implemented and evaluated (see [SVR methodology](docs/SVR-FINAL.md) and `results/svr/`). The XGBoost and Random Forest cells are still placeholders; owners should complete their own sections following [the shared protocol](docs/CONTRIBUTING.md). No unmeasured cross-model ranking is reported.
 
 ## Reproduce the final LSTM
 

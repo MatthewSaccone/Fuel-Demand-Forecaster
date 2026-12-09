@@ -1,0 +1,78 @@
+{
+  "evaluation": "2019-2025 exploratory historical evaluation",
+  "config": {
+    "feature_set": "through_market",
+    "anchor": "mean4",
+    "kernel": "rbf",
+    "C": 3.0,
+    "gamma_scale": 0.1,
+    "epsilon": 1.0,
+    "refit_every": 4,
+    "window": null
+  },
+  "first": "2019-03-22",
+  "last": "2025-12-26",
+  "weeks": 354,
+  "refits": 89,
+  "metrics": {
+    "SVR": {
+      "MAE": 332.93118363126615,
+      "RMSE": 533.7378350289682,
+      "R2": 0.341622568700926,
+      "MAPE": 4.133655382114144
+    },
+    "SVR (single fit, ablation)": {
+      "MAE": 342.5396481021908,
+      "RMSE": 540.1099511239221,
+      "R2": 0.3258084366245476,
+      "MAPE": 4.23096080059174
+    },
+    "Persistence": {
+      "MAE": 397.909604519774,
+      "RMSE": 552.8816293251185,
+      "R2": 0.29354699726997024,
+      "MAPE": 4.7427847379105295
+    },
+    "Seasonal naive": {
+      "MAE": 610.4604519774011,
+      "RMSE": 933.7538525019037,
+      "R2": -1.0150404521609957,
+      "MAPE": 7.435218192241052
+    }
+  },
+  "rmse_excluding_2020": {
+    "SVR": 351.6589355766982,
+    "SVR (single fit, ablation)": 363.6415772610407,
+    "Persistence": 481.13792407869386,
+    "Seasonal naive": 747.3460948118104
+  },
+  "diebold_mariano": {
+    "SVR vs SVR (single fit, ablation) (squared)": {
+      "statistic": -1.3450555299565894,
+      "p_value": 0.1794707840757001
+    },
+    "SVR vs SVR (single fit, ablation) (absolute)": {
+      "statistic": -2.1313603018843326,
+      "p_value": 0.033749816276371275
+    },
+    "SVR vs Persistence (squared)": {
+      "statistic": -0.44021747451634063,
+      "p_value": 0.6600490300446602
+    },
+    "SVR vs Persistence (absolute)": {
+      "statistic": -3.6122740217865235,
+      "p_value": 0.00034753612891977586
+    },
+    "SVR vs Seasonal naive (squared)": {
+      "statistic": -6.083397891614714,
+      "p_value": 3.0617642248294433e-09
+    },
+    "SVR vs Seasonal naive (absolute)": {
+      "statistic": -9.619281806949003,
+      "p_value": 1.317788617060614e-19
+    }
+  },
+  "seconds": 1.6,
+  "protocol": "walk-forward; refit every config.refit_every weeks on labels released by the forecast origin (target - 2 weeks); features use demand lagged >= 2 weeks",
+  "limitations": "Test weeks were inspected during earlier LSTM and SVR work, so 2019-2025 is exploratory. EIA data are revised vintages with approximated publication delays."
+}

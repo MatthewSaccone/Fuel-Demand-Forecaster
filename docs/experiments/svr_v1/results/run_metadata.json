@@ -1,0 +1,63 @@
+{
+  "config": {
+    "feature_set": "current",
+    "target": "residual",
+    "kernel": "linear",
+    "C": 0.3,
+    "gamma_scale": 1.0,
+    "epsilon": 1.5
+  },
+  "validation_folds": [
+    {
+      "fit_last": "2008-05-09",
+      "validation_first": "2008-05-23",
+      "validation_last": "2013-10-11"
+    },
+    {
+      "fit_last": "2013-10-04",
+      "validation_first": "2013-10-18",
+      "validation_last": "2019-03-08"
+    }
+  ],
+  "validation_metrics": {
+    "MAE": 190.88373945703802,
+    "RMSE": 245.4026813711427,
+    "R2": 0.6079109555862828,
+    "MAPE": 2.1256046868761165
+  },
+  "validation_persistence": {
+    "MAE": 246.76241134751774,
+    "RMSE": 322.61854712702836,
+    "R2": 0.32235106152766835,
+    "MAPE": 2.7455979025406805
+  },
+  "test_metrics": {
+    "MAE": 350.01055387372537,
+    "RMSE": 546.6141874112727,
+    "R2": 0.30947285584401674,
+    "MAPE": 4.327037593672781
+  },
+  "test_metrics_annual_refit": {
+    "MAE": 358.7047275278332,
+    "RMSE": 548.8093261752025,
+    "R2": 0.3039155666978147,
+    "MAPE": 4.42460555551191
+  },
+  "n_support": 79,
+  "train_rows": 1389,
+  "test_first": "2019-03-22",
+  "test_last": "2025-12-26",
+  "configs_searched": 2066,
+  "seconds": 217.7,
+  "limitations": "2019-2025 test period was already inspected by the LSTM work; selection used validation folds only. Revised EIA vintages.",
+  "selected_config": {
+    "feature_set": "current",
+    "target": "residual",
+    "kernel": "linear",
+    "C": 0.3,
+    "gamma_scale": 1.0,
+    "epsilon": 1.5
+  },
+  "test_dates": 354,
+  "note": "Fixed fit = main comparison. Annual refit uses the adaptive LSTM schedule (fit_last = first target - 2 weeks) and is reported separately."
+}
