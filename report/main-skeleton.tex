@@ -1,0 +1,94 @@
+% CS4451A group report -- IEEE conference format
+% Compile: pdflatex main && bibtex main && pdflatex main && pdflatex main
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{Forecasting Next-Week U.S. Gasoline Demand: A Comparison of XGBoost, Random Forest, LSTM and SVR}
+
+% One block per author, as required: Last, First / Department / Western University / email
+\author{
+\IEEEauthorblockN{Dauphinais, Matthew}
+\IEEEauthorblockA{Department of Computer Science\\
+Western University\\
+mdauphi@uwo.ca}
+\and
+\IEEEauthorblockN{Hatamian, Armin}
+\IEEEauthorblockA{Department of Computer Science\\
+Western University\\
+email@uwo.ca}
+\and
+\IEEEauthorblockN{Manknojiya, Issar}
+\IEEEauthorblockA{Department of Computer Science\\
+Western University\\
+email@uwo.ca}
+\and
+\IEEEauthorblockN{Saccone, Matthew}
+\IEEEauthorblockA{Department of Computer Science\\
+Western University\\
+email@uwo.ca}
+}
+
+\maketitle
+
+\begin{abstract}
+TODO: problem, data, models compared, main finding, caveat (exploratory test period).
+\end{abstract}
+
+\begin{IEEEkeywords}
+gasoline demand, time-series forecasting, XGBoost, random forest, LSTM, SVR
+\end{IEEEkeywords}
+
+\section{Introduction}
+TODO: motivation, problem statement, contributions, paper outline.
+
+\section{Background and Related Work}
+TODO: demand forecasting literature, each model family~\cite{chen2016xgboost}, EIA data.
+
+\section{Methods}
+\subsection{Research Objectives}
+\begin{itemize}
+\item \textbf{RO1:} TODO
+\item \textbf{RO2:} TODO
+\item \textbf{RO3:} TODO
+\end{itemize}
+
+\subsection{Methodology}
+\subsubsection{Data and Shared Split}
+TODO: EIA product supplied, 312 lagged features, 354 test weeks, one-week embargo.
+\subsubsection{Models}
+TODO: XGBoost / Random Forest / LSTM / SVR.
+\subsubsection{Evaluation Protocol}
+TODO: tuning on validation only, single test evaluation, MAE/RMSE/R$^2$/MAPE, baselines.
+\subsection{Rationale and Threats to Validity}
+TODO: exploratory test period, revised data vintages, COVID-2020 regime, seed noise.
+
+\section{Results}
+TODO: results table, analysis, novelty.
+
+\begin{table}[t]
+\caption{Test-set results (placeholder)}
+\label{tab:results}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Model & MAE & RMSE & $R^2$ & MAPE (\%) \\
+\midrule
+Persistence & 397.91 & 552.88 & 0.294 & 4.74 \\
+XGBoost & 312.34 & 472.49 & 0.484 & 3.81 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusions and Future Work}
+TODO.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
