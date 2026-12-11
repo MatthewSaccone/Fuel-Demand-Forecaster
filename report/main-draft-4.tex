@@ -1,0 +1,242 @@
+% CS4451A group report -- IEEE conference format
+% Compile: pdflatex main && bibtex main && pdflatex main && pdflatex main
+% Comparative draft: one selected fixed-fit model per algorithm. TODO comments identify unfinished group work.
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{Forecasting Next-Week U.S. Gasoline Demand: A Comparison of XGBoost, Random Forest, LSTM and SVR}
+
+\author{
+\IEEEauthorblockN{Dauphinais, Matthew}
+\IEEEauthorblockA{Department of Computer Science\\
+Western University\\
+mdauphi@uwo.ca}
+\and
+\IEEEauthorblockN{Hatamian, Armin}
+\IEEEauthorblockA{Department of Computer Science\\
+Western University\\
+email@uwo.ca}
+\and
+\IEEEauthorblockN{Manknojiya, Issar}
+\IEEEauthorblockA{Department of Computer Science\\
+Western University\\
+email@uwo.ca}
+\and
+\IEEEauthorblockN{Saccone, Matthew}
+\IEEEauthorblockA{Department of Computer Science\\
+Western University\\
+msaccon2@uwo.ca}
+}
+
+\maketitle
+
+\begin{abstract}
+Reliable short-term gasoline demand forecasts can help fuel suppliers plan inventory and distribution. This study investigates whether machine learning can improve next-week demand forecasts using historical U.S. Energy Information Administration data. Four approaches are considered: XGBoost, random forest, long short-term memory (LSTM), and support vector regression (SVR). The completed models are evaluated using a common chronological forecasting framework and compared with simple historical baselines. Particular attention is given to the ability of the models to learn demand patterns and respond to changing conditions. The preliminary comparison suggests that machine learning can reduce typical forecast errors while remaining vulnerable to abrupt changes in demand. The findings motivate evaluating forecasting models under both ordinary and disrupted conditions.
+% TODO (group): update abstract after SVR is evaluated; keep detailed numerical results in Section IV.
+\end{abstract}
+
+\begin{IEEEkeywords}
+gasoline demand, time-series forecasting, XGBoost, random forest, LSTM, SVR
+\end{IEEEkeywords}
+
+\section{Introduction}
+Gasoline demand changes as a result of seasonal travel, fuel prices, economic conditions, and unexpected disruptions. Anticipating these changes can help suppliers make more informed inventory and distribution decisions. However, historical patterns are not always reliable indicators of future demand, particularly when economic or social conditions change suddenly.
+
+Our motivation is to determine whether machine learning can provide useful forecasts beyond those obtained by simply referring to recent or seasonal demand. We chose four different model families to investigate this question. Tree-based methods can capture nonlinear relationships between predictors, while LSTM models can learn relationships across successive observations. Support vector regression offers a different approach to nonlinear prediction. By comparing these methods using a shared forecasting task, we aim to understand their relative strengths and limitations rather than assume that a more complex model will necessarily perform better than a simpler one.
+
+The remainder of this report reviews the relevant model families, explains the design and evaluation of the forecasting experiments, and discusses the results and implications for future work.
+% TODO (group): complete the literature-supported research gap, novelty and practical implications.
+
+\section{Background and Related Work}
+% TODO (group): add fuel demand forecasting literature and the comparative research gap.
+\subsection{XGBoost}
+Gradient boosting builds a prediction as a sum of many small decision trees, where each new tree is fitted to the errors left by the trees before it~\cite{friedman2001greedy}. XGBoost is a widely used implementation that adds regularization on tree complexity, row and column sub-sampling, and an efficient tree-construction algorithm~\cite{chen2016xgboost}. We considered XGBoost because the available predictors (past demand, price, inventory and calendar variables) are tabular, and boosted trees can capture any nonlinear interactions between them without requiring that the inputs be scaled. However, A known XGBoost limitation is that tree ensembles make predictions by averaging training targets within leaves, so they cannot forecast values outside the range seen in training. This motivated comparing a direct demand target with a residual target (Section~\ref{sec:xgbmethod}).
+% TODO (group): add fuel-demand-specific related work if the group finds sources.
+\subsection{Random Forest}
+% TODO (group): Random Forest background and related work.
+\subsection{Long Short-Term Memory}
+Long short-term memory (LSTM) networks were introduced to address difficulties in learning long-term dependencies in conventional recurrent neural networks~\cite{hochreiter1997lstm}. An LSTM uses a memory mechanism that learns which information to retain, update, or discard as it processes a sequence.
+
+We considered this approach because fuel demand is not only influenced by current market conditions but also by patterns that develop over time. For instance, changes in gasoline prices and travel activity may influence demand over several weeks. Unlike a tabular model, an LSTM processes observations in temporal order, allowing it to learn how these patterns evolve. However, the model depends on representative training data and may struggle when future demand differs substantially from historical patterns.
+
+\subsection{Support Vector Regression}
+% TODO (group): SVR background and related work.
+
+\section{Methods}
+\subsection{Research Objectives}
+\begin{itemize}
+\item \textbf{RO1:} Compare the forecasting performance of XGBoost, random forest, LSTM, and SVR using common historical target weeks and available predictor information.
+\item \textbf{RO2:} Determine whether the selected machine learning models improve next-week demand forecasts relative to persistence and seasonal naive baselines.
+\item \textbf{RO3:} Examine forecasting errors under changing demand conditions and identify limitations relevant to practical forecasting.
+\end{itemize}
+% Proposed shared research objectives; group should confirm their wording.
+
+\subsection{Methodology}
+\subsubsection{Data and Shared Split}
+We selected weekly U.S. gasoline product supplied as the forecasting target because it provides a consistent historical proxy for gasoline consumption, although it does not directly measure retail purchases~\cite{eiaweeklygasoline,eiaproductsupplied}. We also collected gasoline prices, West Texas Intermediate crude oil prices, and gasoline inventories to represent market and supply conditions. Weekly observations provide a balance between the detail needed to study short-term changes and the amount of historical data available for training.
+
+We constructed historical demand lags and rolling averages to capture recent trends and longer-term patterns. Seasonal and holiday indicators were included because travel activity varies throughout the year in the short term. The measured predictors were delayed to approximate when the information would have been available, and missing crude oil prices were filled by using only previous observations (up to two weeks). The shared input design uses a 26-week history of 12 predictors, which can be represented as a sequence for the LSTM or as 312 flattened values for the tabular models.
+
+Rather than randomly splitting the dataset, we preserved chronological order to reflect a real forecasting scenario. The processed dataset contains 1,769 weekly observations spanning 1992-2025. A one-week label embargo separates the eligible pre-test observations from the historical evaluation. After constructing the input windows, the shared tabular split contains 1,389 pre-test training examples and 354 test examples (March 22, 2019--December 26, 2025). Forecasts are issued at the preceding Friday using measured information from at least two weeks before the target week and known calendar information. This avoids treating future observations as though they were available at prediction time.
+% TODO (group): confirm SVR uses identical target weeks, predictor information and embargo rules.
+
+\subsubsection{Models}
+\paragraph{XGBoost}
+\label{sec:xgbmethod}
+We used XGBoost to investigate whether boosted trees could learn nonlinear relationships between demand history, prices, inventories and seasonal indicators. The 26-week window is flattened into the shared 312 tabular columns. We compared two target formulations using validation error only: predicting demand directly (level), and predicting the difference between demand and the latest available demand (residual), which is added back before scoring. The two results were nearly tied (validation MAE 235.68 for level, 234.64 for residual), and the residual form was selected. Because this difference is small, we do not interpret it as evidence that one formulation is generally better. The selected configuration uses shallow trees (maximum depth 2), 400 trees, a learning rate of 0.1, $L_2$ regularization of 10, and row sub-sampling of 0.7; while the full settings and seed are saved with the notebook outputs.
+\paragraph{Random Forest}
+We included a random forest to investigate whether averaging predictions from independently varied decision trees could provide stable forecasts. Like XGBoost, it receives the shared historical window as a flattened input. We then varied the number and depth of trees, the minimum leaf size, and the number of features considered at each split. These settings control model complexity and diversity. The selected model was refitted once on the eligible pre-test observations; its exact settings are recorded in the notebook.
+\paragraph{Long Short-Term Memory (LSTM)}
+We implemented the LSTM in PyTorch to investigate whether learning the order of historical observations provides an advantage in demand forecasting. Each input consists of the available predictors over a historical window, and the model produces a single estimate of next-week gasoline demand. A recurrent layer processes the sequence, after which a dropout layer helps limit overfitting and a fully connected layer converts the learned representation into a forecast.
+
+Because weekly demand data is relatively limited for deep learning, we considered compact architectures rather than assuming that a deeper network would be more effective. The selected configuration uses a single recurrent layer and direct demand prediction. We standardized the predictors and target using training data only, then converted predictions back to the original demand units. Training uses mean squared error and AdamW~\cite{loshchilov2019adamw}. Table~\ref{tab:lstmconfig} records the essential settings for reproducing the selected fixed-fit model; detailed configurations and code remain in the project repository.
+
+\begin{table}[t]
+\caption{Selected LSTM configuration}
+\label{tab:lstmconfig}
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+Setting & Value \\
+\midrule
+Lookback / predictors & 26 weeks / 12 \\
+Recurrent layers / hidden units & 1 / 32 \\
+Dropout & 0.15 \\
+Optimizer / loss & AdamW / MSE \\
+Learning rate / weight decay & 0.001 / 0.0001 \\
+Batch size / epochs / seed & 32 / 26 / 42 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Support Vector Regression}
+% TODO (group): describe the selected SVR implementation and hyperparameters.
+
+\subsubsection{Hyperparameter Optimization}
+For XGBoost, we used a randomized search of 40 configurations per target formulation over the number of trees, learning rate, tree depth, minimum child weight, row and column sampling, and $L_2$ regularization. Candidates were fitted on the shared fit split and scored by MAE on the validation split, and the winning configuration was then refitted once on all eligible pre-test observations. To investigate which information sources mattered, we refitted the selected configuration with each predictor group removed (demand history, retail price, crude oil price, inventory, calendar), averaging over five random seeds. Validation results were then used for interpretation; test results in the ablation are descriptive and were not used for settings selections. The random forest was tuned using a grid search, also scored by validation MAE on the same chronological fit/validation split.
+
+We tuned the LSTM using two expanding-window validation folds to determine which configuration generalized best to later observations. The experiments considered different historical window lengths, network sizes, regularization settings, direct and residual prediction, and multi-seed ensembles. Early stopping was used during the search to limit unnecessary training. We selected the final fixed-fit configuration using the validation RMSE and used the validation-selected training duration when refitting it. This approach allowed us to investigate model complexity without choosing settings directly from the historical test scores. The intermediate experiments and their configurations are available in the repository.
+% TODO (group): describe SVR optimization. The completed models use different validation search strategies and selection metrics; report these differences when interpreting comparisons.
+
+\subsubsection{Evaluation Protocol}
+We included persistence and seasonal naive forecasts to establish whether machine learning models offer a practical improvement over simple alternatives. Persistence uses the latest available demand measurement, while the seasonal baseline uses demand from the corresponding week of the previous year. These methods are useful because they do not require model training and can be competitive while demand is stable or seasonal.
+
+We evaluate forecasts using mean absolute error (MAE), root mean squared error (RMSE), coefficient of determination ($R^2$), and mean absolute percentage error (MAPE). MAE describes typical absolute errors, while RMSE gives greater weight to large errors. MAPE expresses errors relative to demand, and $R^2$ describes performance relative to predicting the evaluation-period mean. Together, these metrics provide a broader view of forecasting performance than any one measure could alone. MAE and RMSE are reported in thousand barrels per day.
+
+For a fair comparison, the primary protocol uses models fitted before the historical test period without periodic retraining. XGBoost, random forest and the selected LSTM follow this protocol. Models can use newly available lagged inputs at each forecast origin, but their fitted parameters remain fixed.
+% TODO (group): confirm SVR follows the same protocol and document deviations.
+
+\subsection{Rationale and Threats to Validity}
+The forecasting design aims to avoid using information that would not have been available at prediction time. Chronological splits, delayed predictors, the label embargo, and training-only LSTM standardization help reduce look-ahead bias. Nevertheless, the EIA data contains historical revisions and the assumed publication delays do not reproduce exact real-time data availability.
+
+The historical test period was inspected during model development, so its results must be interpreted as exploratory rather than as a completely untouched evaluation. Repeated validation and random initialization may also affect the reliability of model selection. The tree-based models were selected using validation MAE, whereas the LSTM was selected using validation RMSE over expanding windows. The tuning budgets and objectives therefore differ, even though the final evaluation dates and available inputs are shared. Finally, the pandemic illustrates the possibility that future demand conditions may differ substantially from the patterns that were represented in training.
+
+For XGBoost specifically, the reported test result is from a single seed, although the five-seed ablation gives a test MAE of $313.10 \pm 2.97$ for the full model, which suggests seed noise is small relative to differences between models. Importance scores for the 26 stacked rows are unreliable because adjacent rows repeat much of the same information, so we rely on the ablation rather than importance plots. The residual and level formulations were nearly tied, so the selected form may differ under another search seed.
+% TODO (group): add model-specific limitations and threats to the shared comparative design.
+
+\section{Results}
+\subsection{Overall Forecasting Performance}
+Table~\ref{tab:results} summarizes the available historical fixed-fit results. Figure~\ref{fig:rmse} provides a visual comparison of RMSE against the baseline methods. The completed algorithms use the same test dates and predictor history. SVR results remain pending.
+\begin{table}[!ht]
+\caption{Historical fixed-fit test results (2019--2025)}
+\label{tab:results}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+Model & MAE & RMSE & $R^2$ & MAPE (\%) \\
+\midrule
+Persistence & 397.91 & 552.88 & 0.294 & 4.74 \\
+Seasonal naive & 610.46 & 933.75 & -1.015 & 7.44 \\
+XGBoost & 312.34 & 472.49 & 0.484 & 3.81 \\
+Random Forest & 334.94 & 553.93 & 0.291 & 4.21 \\
+LSTM & 335.49 & 562.02 & 0.270 & 4.22 \\
+SVR & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/rmse_comparison.pdf}
+\caption{Historical RMSE for the currently reported models and baselines. Lower values indicate better performance. SVR is omitted until its results are available.}
+\label{fig:rmse}
+\end{figure}
+
+All three completed machine learning models reduce MAE and MAPE relative to persistence and outperform the seasonal naive baseline on all four measures. The random forest and LSTM have RMSE and $R^2$ close to persistence, so their gains are mainly in typical errors rather than in large errors. XGBoost has the lowest MAE, RMSE and MAPE and the highest $R^2$ among the reported models on this split. Because the test period was inspected during development, the XGBoost result is from a single seed, the tuning budgets and selection metrics differ, and we did not test significance, we treat this as a descriptive observation rather than evidence of superiority. A complete ranking requires the remaining SVR evaluation.
+
+\subsection{XGBoost Results}
+On the exploratory 2019--2025 test period, the fixed XGBoost model obtained an MAE of 312.34, an RMSE of 472.49, an $R^2$ of 0.484 and a MAPE of 3.81\%. This is lower error than persistence (397.91, 552.88, 0.294, 4.74\%) and the seasonal naive baseline (610.46, 933.75, $-1.015$, 7.44\%) on all four measures. Compared with the random forest and LSTM values in Table~\ref{tab:results}, XGBoost has lower MAE and RMSE on this split. We report this as a descriptive observation only: As the models used different tuning budgets and selection metrics, the test period was inspected during development, and we did not test whether the differences are statistically significant.
+
+Table~\ref{tab:xgbyearly} shows that the XGBoost MAE was below persistence in every test year, and below the seasonal naive baseline in every year except 2025. However, Errors rose sharply in 2020. Excluding the 22 weeks from March to July 2020, which we examined as a descriptive sensitivity check rather than a result to select models on, XGBoost obtained an MAE of 280.20 and RMSE of 347.87, compared with 370.29 and 473.31 respectively for persistence. Therefore, XGBoost's advantage over persistence does not depend on the pandemic weeks. In the forecast plot, XGBoost predictions are smoother than the actual series and did not follow the April 2020 collapse in demand to its lowest values (the lowest actual demand was 5,065 in the week of April 3, 2020, whereas the lowest XGBoost forecast was 6,262 thousand barrels per day), which is consistent with a tree model that cannot extrapolate beyond the range of its training targets.
+
+\begin{table}[!ht]
+\caption{Yearly test MAE (thousand barrels/day)}
+\label{tab:xgbyearly}
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Year & XGBoost & Persistence & Seasonal naive \\
+\midrule
+2019 & 194.0 & 280.3 & 256.3 \\
+2020 & 491.5 & 507.8 & 1227.8 \\
+2021 & 318.7 & 375.4 & 1218.5 \\
+2022 & 327.4 & 427.5 & 532.8 \\
+2023 & 287.3 & 424.2 & 357.2 \\
+2024 & 248.7 & 374.8 & 328.9 \\
+2025 & 293.6 & 370.9 & 265.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:xgbablation} gives the feature-group ablation. Removing demand history caused the largest deterioration, followed by the calendar variables. Removing the retail price or crude oil price had effects within the seed-to-seed variation (about 2 MAE on validation), and the inventory effect was small on the test period. Only demand history and calendar information therefore showed a clear contribution. Because these predictors are partly correlated, a small effect does not prove a variable has no value in other settings.
+
+\begin{table}[!ht]
+\caption{XGBoost ablation: change in MAE when a group is removed (mean of 5 seeds; positive means the group helped)}
+\label{tab:xgbablation}
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Removed group & $\Delta$ val MAE & $\Delta$ test MAE \\
+\midrule
+Demand history & $+35.4$ & $+48.9$ \\
+Calendar & $+15.0$ & $+25.1$ \\
+Inventory & $+4.5$ & $+1.1$ \\
+Retail price & $+1.2$ & $-0.03$ \\
+WTI crude & $-0.2$ & $-0.3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Error Analysis and Discussion}
+We examined errors over time to understand why the overall metrics lead to different conclusions. Figure~\ref{fig:yearly} shows yearly MAE for the completed models and for persistence. The pronounced rise in errors in 2020 coincides with the pandemic and the accompanying changes in National travel behaviour. The fixed LSTM had lower yearly RMSE than persistence in six of the seven calendar years represented in the test set, but approximately two-thirds of its squared error came from 2020. The XGBoost yearly error analysis also shows a substantial increase in errors during this period. These findings suggest that demand disruptions are a shared forecasting challenge, rather than a limitation unique to recurrent networks.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/yearly_mae.pdf}
+\caption{Yearly MAE for the completed fixed-fit models and persistence. The 2019 data cover only the shared test weeks. XGBoost values are from the saved notebook output; random forest values were reproduced using its selected settings and the frozen data.}
+\label{fig:yearly}
+\end{figure}
+
+
+% TODO (group): include SVR errors when its evaluation is complete and add a shared actual-versus-predicted plot using aligned prediction files.
+% Earlier LSTM experiments and the supplementary holdout evaluation remain in the repository.
+
+\section{Conclusions and Future Work}
+The completed experiments indicate that different machine learning approaches can improve typical forecasts relative to simple historical baselines, but the advantage is less consistent during exceptional disruptions. The comparison illustrates why model complexity alone is not sufficient to ensure better forecasts and why both average and large-error measures are needed to assess practical usefulness. Future work could explore mobility and economic indicators to better represent changing demand conditions, use historical data as originally released, and evaluate periodic retraining under a common protocol for all four algorithms. An additional shared evaluation period would help assess generalization.
+% TODO (group): finalize the conclusions with reference to RO1--RO3 once SVR is available.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs,refs-lstm}
+
+\end{document}
