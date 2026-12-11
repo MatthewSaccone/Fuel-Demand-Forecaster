@@ -8,6 +8,15 @@
 \usepackage{booktabs}
 \usepackage{url}
 
+% Start a new, centered row of authors (IEEEtran otherwise left-aligns an overflow author)
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}
+  \hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}
+}
+\makeatother
+
 \begin{document}
 
 \title{Forecasting Next-Week U.S. Gasoline Demand: A Comparison of XGBoost, Random Forest, LSTM and SVR}
@@ -26,8 +35,8 @@ email@uwo.ca}
 \IEEEauthorblockN{Manknojiya, Issar}
 \IEEEauthorblockA{Department of Computer Science\\
 Western University\\
-email@uwo.ca}
-\and
+imanknoj@uwo.ca}
+\linebreakand
 \IEEEauthorblockN{Saccone, Matthew}
 \IEEEauthorblockA{Department of Computer Science\\
 Western University\\
@@ -37,8 +46,7 @@ msaccon2@uwo.ca}
 \maketitle
 
 \begin{abstract}
-Reliable short-term gasoline demand forecasts can help fuel suppliers plan inventory and distribution. This study investigates whether machine learning can improve next-week demand forecasts using historical U.S. Energy Information Administration data. Four approaches are considered: XGBoost, random forest, long short-term memory (LSTM), and support vector regression (SVR). The completed models are evaluated using a common chronological forecasting framework and compared with simple historical baselines. Particular attention is given to the ability of the models to learn demand patterns and respond to changing conditions. The preliminary comparison suggests that machine learning can reduce typical forecast errors while remaining vulnerable to abrupt changes in demand. The findings motivate evaluating forecasting models under both ordinary and disrupted conditions.
-% TODO (group): update abstract after SVR is evaluated; keep detailed numerical results in Section IV.
+Reliable short-term gasoline demand forecasts can help fuel suppliers plan inventory and distribution. This study examines whether machine learning improves next-week forecasts of U.S. gasoline demand, measured by weekly U.S. Energy Information Administration (EIA) product supplied data from 1992 to 2025. We compare four model families, XGBoost, random forest, long short-term memory (LSTM) and support vector regression (SVR), under one shared protocol designed to prevent look-ahead: every model receives the same release-lagged predictors, is tuned on pre-test data only, is fitted once before 2019, and forecasts the same 354 test weeks from 2019 to 2025. The models are compared with persistence and seasonal naive baselines using four error measures, Diebold--Mariano significance tests and a year-by-year error analysis. All four models significantly reduce typical (absolute) errors relative to persistence, but only XGBoost also significantly reduces squared errors, and the random forest, LSTM and SVR cannot be distinguished from one another. Errors for every model are concentrated in the abrupt demand collapse of 2020. Forecasting the change from the latest demand helped more than adding a nonlinear kernel. We conclude that machine learning improves ordinary weekly forecasts, but that strong simple baselines, several error measures and a shared evaluation protocol are needed to judge it fairly. Future work should test periodic retraining and predictors that signal sudden change, such as mobility data.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -48,13 +56,36 @@ gasoline demand, time-series forecasting, XGBoost, random forest, LSTM, SVR
 \section{Introduction}
 Gasoline demand changes as a result of seasonal travel, fuel prices, economic conditions, and unexpected disruptions. Anticipating these changes can help suppliers make more informed inventory and distribution decisions. However, historical patterns are not always reliable indicators of future demand, particularly when economic or social conditions change suddenly.
 
-Our motivation is to determine whether machine learning can provide useful forecasts beyond those obtained by simply referring to recent or seasonal demand. We chose four different model families to investigate this question. Tree-based methods can capture nonlinear relationships between predictors, while LSTM models can learn relationships across successive observations. Support vector regression offers a different approach to nonlinear prediction. By comparing these methods using a shared forecasting task, we aim to understand their relative strengths and limitations rather than assume that a more complex model will necessarily perform better than a simpler one.
+Our motivation is to determine whether machine learning can provide useful forecasts beyond those obtained by simply referring to recent or seasonal demand. We chose four different model families to investigate this question. Tree-based methods can capture nonlinear relationships between predictors, while LSTM models can learn relationships across successive observations. Support vector regression offers a different approach: a strongly regularized kernel method that can be either linear or nonlinear and is well suited to small datasets with many correlated inputs. By comparing these methods using a shared forecasting task, we aim to understand their relative strengths and limitations rather than assume that a more complex model will necessarily perform better than a simpler one.
 
-The remainder of this report reviews the relevant model families, explains the design and evaluation of the forecasting experiments, and discusses the results and implications for future work.
-% TODO (group): complete the literature-supported research gap, novelty and practical implications.
+Existing work leaves this question only partly answered. Most published research on gasoline demand is econometric: it estimates how consumption responds to prices and income, rather than producing week-ahead forecasts~\cite{espey1998gasoline,hughes2008evidence}. Comparisons of statistical and machine learning forecasting methods in general have reached mixed conclusions~\cite{makridakis2018statistical,makridakis2022m5}, and their results depend strongly on how the evaluation is designed~\cite{tashman2000outofsample}. The 2020 pandemic added a further difficulty: weekly U.S. gasoline demand fell by almost half in three weeks, from 9,696 to 5,065 thousand barrels per day between March 13 and April 3, 2020, a change far outside earlier history~\cite{ou2020machine}. To our knowledge, few studies compare several model families on the same weekly U.S. gasoline demand series under one protocol that controls when information becomes available, includes simple baselines, and tests whether the differences are statistically significant.
+
+This report presents an empirical comparative study that addresses this gap. Its three research objectives (RO1--RO3, Section~\ref{sec:methods}) are to compare the four model families, to test whether they improve on simple baselines, and to examine how their errors behave when demand conditions change. On the 2019--2025 test period, all four models significantly reduced typical (absolute) errors relative to a persistence forecast, but only XGBoost also significantly reduced squared errors, and errors for every model were concentrated in 2020.
+
+The main contributions of this work are:
+\begin{itemize}
+\item a shared, leakage-controlled forecasting protocol, with release-lagged predictors, a label embargo and identical target weeks and inputs, under which four model families can be compared fairly;
+\item a comparison that combines four error measures, pairwise Diebold--Mariano tests and a year-by-year error analysis, separating improvements in typical errors from improvements in large errors; and
+\item evidence that, for this problem, anchoring forecasts to the latest demand matters more than model flexibility: predicting the change in demand helped both XGBoost and the SVR, whereas a nonlinear SVR kernel and a recurrent network did not outperform simpler alternatives.
+\end{itemize}
+
+For forecasting research, the results support earlier findings that more complex models are not automatically more accurate~\cite{makridakis2018statistical,grinsztajn2022tree}, and they show why both absolute and squared errors should be reported. For fuel suppliers, they suggest that machine learning can reduce typical weekly errors by roughly 13--22\% relative to persistence, but that forecasts made during sudden disruptions still require additional information or human judgment.
+
+The remainder of this report is organized as follows. Section~\ref{sec:background} reviews gasoline demand forecasting and the four model families. Section~\ref{sec:methods} describes the research objectives, data, models, tuning and evaluation protocol. Section~\ref{sec:results} presents the results and error analysis. Section~\ref{sec:conclusions} answers the research objectives and discusses lessons learnt and future work.
 
 \section{Background and Related Work}
-% TODO (group): add fuel demand forecasting literature and the comparative research gap.
+\label{sec:background}
+\subsection{Gasoline Demand Forecasting}
+Research on gasoline demand has been dominated by econometric models that estimate how consumption responds to prices and income. A meta-analysis of published estimates found that elasticity estimates depend strongly on model specification and that short-run price responses are much smaller than long-run responses~\cite{espey1998gasoline}. Hughes et al. estimated that the short-run U.S. price elasticity fell to between $-0.034$ and $-0.077$ in 2001--2006, compared with $-0.21$ to $-0.34$ in 1975--1980~\cite{hughes2008evidence}. These studies explain demand rather than forecasting it a week ahead, but they suggest that recent prices should add little short-term information beyond past demand and seasonality.
+
+Machine learning has been applied to U.S. gasoline demand mainly in response to the pandemic. Ou et al. developed a machine learning model that projected U.S. motor gasoline demand from COVID-19 pandemic data, government policies and demographic information~\cite{ou2020machine}. That model used information describing the disruption directly. A model trained only on historical demand, prices and inventories, as in this study, has no such signal.
+
+In forecasting research more generally, comparisons between statistical and machine learning methods have produced mixed results. On monthly series from the M3 competition, Makridakis et al. found that popular machine learning methods were less accurate than simple statistical methods~\cite{makridakis2018statistical}, whereas in the M5 competition on daily retail sales, the most accurate entries were dominated by gradient-boosted tree models~\cite{makridakis2022m5}. Hewamalage et al. found recurrent neural networks to be competitive with, but not uniformly better than, exponential smoothing and ARIMA~\cite{hewamalage2021recurrent}, and Grinsztajn et al. showed that tree ensembles still outperform deep networks on medium-sized tabular datasets~\cite{grinsztajn2022tree}. No model family should therefore be assumed best in advance, and simple benchmarks such as the naive (persistence) and seasonal naive forecasts are essential reference points~\cite{hyndman2021fpp3}.
+
+Comparisons are also sensitive to how they are evaluated. Tashman reviewed out-of-sample evaluation and its pitfalls and recommended forecast origins that respect time order~\cite{tashman2000outofsample}, and Bergmeir and Ben\'{i}tez showed that the choice of validation scheme affects model selection for time series~\cite{bergmeir2012cv}. Diebold and Mariano proposed a test of whether two forecasts differ in accuracy~\cite{diebold1995comparing}, which Harvey et al. later corrected for small samples~\cite{harvey1997testing}.
+
+Taken together, this literature leaves a gap. The econometric studies explain demand but do not forecast it weekly, the pandemic-era machine learning work relies on disruption-specific data, and the general comparisons do not use gasoline demand. This study compares four model families on weekly U.S. gasoline demand under one protocol, against simple baselines and with significance tests. The following subsections introduce each family.
+
 \subsection{XGBoost}
 Gradient boosting builds a prediction as a sum of many small decision trees, where each new tree is fitted to the errors left by the trees before it~\cite{friedman2001greedy}. XGBoost is a widely used implementation that adds regularization on tree complexity, row and column sub-sampling, and an efficient tree-construction algorithm~\cite{chen2016xgboost}. We considered XGBoost because the available predictors (past demand, price, inventory and calendar variables) are tabular, and boosted trees can capture any nonlinear interactions between them without requiring that the inputs be scaled. However, A known XGBoost limitation is that tree ensembles make predictions by averaging training targets within leaves, so they cannot forecast values outside the range seen in training. This motivated comparing a direct demand target with a residual target (Section~\ref{sec:xgbmethod}).
 % TODO (group): add fuel-demand-specific related work if the group finds sources.
@@ -66,14 +97,17 @@ Long short-term memory (LSTM) networks were introduced to address difficulties i
 We considered this approach because fuel demand is not only influenced by current market conditions but also by patterns that develop over time. For instance, changes in gasoline prices and travel activity may influence demand over several weeks. Unlike a tabular model, an LSTM processes observations in temporal order, allowing it to learn how these patterns evolve. However, the model depends on representative training data and may struggle when future demand differs substantially from historical patterns.
 
 \subsection{Support Vector Regression}
-% TODO (group): SVR background and related work.
+Support vector regression (SVR) adapts support vector machines to predicting continuous values~\cite{drucker1997svr}. It uses an $\varepsilon$-insensitive loss: errors smaller than $\varepsilon$ are ignored, and larger errors are penalized linearly. A parameter $C$ balances how closely the model fits the training data against how simple (flat) the fitted function remains~\cite{smola2004tutorial}. With a linear kernel, the SVR is a regularized weighted sum of the inputs. With a radial basis function (RBF) kernel, it fits a smooth nonlinear function by comparing each new input with similar training examples, where the parameter $\gamma$ sets how local this comparison is.
+
+We considered SVR because the training set is small (about 1,400 weekly examples) while each example has 312 partly redundant inputs. In this setting, a strongly regularized model may generalize better than a flexible one. Comparing the linear and RBF kernels also lets us test whether nonlinear relationships are needed at all. Like tree ensembles, an RBF SVR cannot predict far outside the range of its training targets, which motivated us to also predict changes in demand rather than only its level (Section~\ref{sec:svrmethod}).
 
 \section{Methods}
+\label{sec:methods}
 \subsection{Research Objectives}
 \begin{itemize}
-\item \textbf{RO1:} Compare the forecasting performance of XGBoost, random forest, LSTM, and SVR using common historical target weeks and available predictor information.
-\item \textbf{RO2:} Determine whether the selected machine learning models improve next-week demand forecasts relative to persistence and seasonal naive baselines.
-\item \textbf{RO3:} Examine forecasting errors under changing demand conditions and identify limitations relevant to practical forecasting.
+\item \textbf{RO1:} Compare the forecasting performance of XGBoost, random forest, LSTM, and SVR using common historical target weeks and available predictor information. \emph{Significance:} a like-for-like comparison shows which model family is most useful for this problem, rather than producing results that depend on differences in data or evaluation design.
+\item \textbf{RO2:} Determine whether the selected machine learning models improve next-week demand forecasts relative to persistence and seasonal naive baselines. \emph{Significance:} a model is only worth deploying if it beats forecasts that require no training, so this objective tests whether the added complexity is justified in practice.
+\item \textbf{RO3:} Examine forecasting errors under changing demand conditions and identify limitations relevant to practical forecasting. \emph{Significance:} forecasts matter most when conditions change, so knowing when and why models fail shows where they can be trusted and what future research should address.
 \end{itemize}
 % Proposed shared research objectives; group should confirm their wording.
 
@@ -81,10 +115,30 @@ We considered this approach because fuel demand is not only influenced by curren
 \subsubsection{Data and Shared Split}
 We selected weekly U.S. gasoline product supplied as the forecasting target because it provides a consistent historical proxy for gasoline consumption, although it does not directly measure retail purchases~\cite{eiaweeklygasoline,eiaproductsupplied}. We also collected gasoline prices, West Texas Intermediate crude oil prices, and gasoline inventories to represent market and supply conditions. Weekly observations provide a balance between the detail needed to study short-term changes and the amount of historical data available for training.
 
+Table~\ref{tab:descstats} summarizes the target and the three measured predictors over the 1,769 modelling weeks. Mean demand was similar in the pre-test period (8,662 thousand barrels per day, standard deviation 693) and the test period (8,787, standard deviation 659). However, the test period contains both the lowest value in the dataset (5,065, week of April 3, 2020) and the highest (10,043, week of July 2, 2021). The lowest pre-test value was 6,321, so the 2020 collapse lies well outside the range seen in training.
+
+\begin{table}[t]
+\caption{Descriptive statistics of the modelling dataset (1,769 weeks, February 1992 to December 2025; predictors as used by the models, lagged two weeks; kb/d: thousand barrels per day; Mbbl: million barrels)}
+\label{tab:descstats}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+Series (unit) & Mean & SD & Min & Max \\
+\midrule
+Demand (kb/d) & 8,687 & 688 & 5,065 & 10,043 \\
+Retail gasoline (\$/gal) & 2.29 & 0.94 & 0.91 & 5.01 \\
+WTI crude (\$/bbl) & 53.23 & 29.00 & 3.32 & 142.52 \\
+Gasoline stocks (Mbbl) & 217.0 & 15.3 & 178.7 & 263.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 We constructed historical demand lags and rolling averages to capture recent trends and longer-term patterns. Seasonal and holiday indicators were included because travel activity varies throughout the year in the short term. The measured predictors were delayed to approximate when the information would have been available, and missing crude oil prices were filled by using only previous observations (up to two weeks). The shared input design uses a 26-week history of 12 predictors, which can be represented as a sequence for the LSTM or as 312 flattened values for the tabular models.
 
 Rather than randomly splitting the dataset, we preserved chronological order to reflect a real forecasting scenario. The processed dataset contains 1,769 weekly observations spanning 1992-2025. A one-week label embargo separates the eligible pre-test observations from the historical evaluation. After constructing the input windows, the shared tabular split contains 1,389 pre-test training examples and 354 test examples (March 22, 2019--December 26, 2025). Forecasts are issued at the preceding Friday using measured information from at least two weeks before the target week and known calendar information. This avoids treating future observations as though they were available at prediction time.
-% TODO (group): confirm SVR uses identical target weeks, predictor information and embargo rules.
+All four models use these same target weeks, predictor information and embargo rules.
 
 \subsubsection{Models}
 \paragraph{XGBoost}
@@ -117,33 +171,60 @@ Batch size / epochs / seed & 32 / 26 / 42 \\
 \end{table}
 
 \paragraph{Support Vector Regression}
-% TODO (group): describe the selected SVR implementation and hyperparameters.
+\label{sec:svrmethod}
+We implemented the SVR with scikit-learn~\cite{pedregosa2011sklearn} to investigate whether a strongly regularized model, with or without a nonlinear kernel, could match the more flexible models. Like the tree models, it receives the shared 312 flattened columns. Both the inputs and the target are standardized using the training rows only, so $C$ and $\varepsilon$ are measured in standard deviations. Similar to XGBoost, we compared target formulations using validation error only: demand directly (level), the change from the latest available demand, and the change from the latest four-week mean demand. In the two change formulations, the subtracted value is added back before scoring. The selected configuration uses a linear kernel with $C = 0.1$ and $\varepsilon = 0.25$, and predicts the change from the latest available demand.
 
 \subsubsection{Hyperparameter Optimization}
 For XGBoost, we used a randomized search of 40 configurations per target formulation over the number of trees, learning rate, tree depth, minimum child weight, row and column sampling, and $L_2$ regularization. Candidates were fitted on the shared fit split and scored by MAE on the validation split, and the winning configuration was then refitted once on all eligible pre-test observations. To investigate which information sources mattered, we refitted the selected configuration with each predictor group removed (demand history, retail price, crude oil price, inventory, calendar), averaging over five random seeds. Validation results were then used for interpretation; test results in the ablation are descriptive and were not used for settings selections. The random forest was tuned using a grid search, also scored by validation MAE on the same chronological fit/validation split.
 
 We tuned the LSTM using two expanding-window validation folds to determine which configuration generalized best to later observations. The experiments considered different historical window lengths, network sizes, regularization settings, direct and residual prediction, and multi-seed ensembles. Early stopping was used during the search to limit unnecessary training. We selected the final fixed-fit configuration using the validation RMSE and used the validation-selected training duration when refitting it. This approach allowed us to investigate model complexity without choosing settings directly from the historical test scores. The intermediate experiments and their configurations are available in the repository.
-% TODO (group): describe SVR optimization. The completed models use different validation search strategies and selection metrics; report these differences when interpreting comparisons.
+The SVR was tuned with the same procedure as the tree models: a grid search on the shared fit/validation split, scored by validation MAE, followed by a single refit on all eligible pre-test observations. For each of the three target formulations, the grid contained 148 settings: 120 with the RBF kernel ($C \in \{0.3, 1, 3, 10, 30, 100\}$, $\gamma \in \{0.03, 0.1, 0.3, 1, 3\}/312$, $\varepsilon \in \{0.05, 0.1, 0.25, 0.5\}$) and 28 with the linear kernel ($C$ from 0.001 to 1, the same $\varepsilon$ values), for 444 settings in total. Table~\ref{tab:svrval} gives the best validation MAE for each combination. Predicting a change rather than the level helped both kernels, as it did for XGBoost. The selected linear setting lies inside its grid on every axis. Two of the best RBF settings lay at a corner of the grid, so we extended that corner once (with $C$ up to 3,000 and $\gamma$ down to $0.001/312$). This moved the RBF model toward linear behaviour without beating the linear kernel (226.9 versus 224.6).
+
+\begin{table}[t]
+\caption{SVR best validation MAE by target and kernel}
+\label{tab:svrval}
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Target formulation & Linear & RBF \\
+\midrule
+Level & 227.82 & 236.07 \\
+Change from latest demand & \textbf{224.62} & 232.24 \\
+Change from 4-week mean & 227.26 & 225.06 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The tree models and the SVR were therefore selected using validation MAE on a single chronological split, whereas the LSTM was selected using validation RMSE over expanding windows. We consider these differences when interpreting the comparison.
 
 \subsubsection{Evaluation Protocol}
 We included persistence and seasonal naive forecasts to establish whether machine learning models offer a practical improvement over simple alternatives. Persistence uses the latest available demand measurement, while the seasonal baseline uses demand from the corresponding week of the previous year. These methods are useful because they do not require model training and can be competitive while demand is stable or seasonal.
 
 We evaluate forecasts using mean absolute error (MAE), root mean squared error (RMSE), coefficient of determination ($R^2$), and mean absolute percentage error (MAPE). MAE describes typical absolute errors, while RMSE gives greater weight to large errors. MAPE expresses errors relative to demand, and $R^2$ describes performance relative to predicting the evaluation-period mean. Together, these metrics provide a broader view of forecasting performance than any one measure could alone. MAE and RMSE are reported in thousand barrels per day.
 
-For a fair comparison, the primary protocol uses models fitted before the historical test period without periodic retraining. XGBoost, random forest and the selected LSTM follow this protocol. Models can use newly available lagged inputs at each forecast origin, but their fitted parameters remain fixed.
-% TODO (group): confirm SVR follows the same protocol and document deviations.
+To test whether the difference between two models is larger than would be expected by chance, we apply the Diebold--Mariano test~\cite{diebold1995comparing} with the small-sample correction of Harvey et al.~\cite{harvey1997testing}. For each pair of models, the test compares their losses week by week over the 354 test weeks and asks whether the mean loss difference is zero. Because the forecasts are one week ahead, no correction for overlapping forecast horizons is needed, and the corrected statistic is compared with a Student's $t$ distribution with 353 degrees of freedom. We run the two-sided test on squared errors, which corresponds to RMSE, and on absolute errors, which corresponds to MAE, for every pair of the four models and for each model against persistence, and treat $p < 0.05$ as significant.
+
+For a fair comparison, the primary protocol uses models fitted before the historical test period without periodic retraining. All four selected models (XGBoost, random forest, LSTM and SVR) follow this protocol. Models can use newly available lagged inputs at each forecast origin, but their fitted parameters remain fixed.
 
 \subsection{Rationale and Threats to Validity}
-The forecasting design aims to avoid using information that would not have been available at prediction time. Chronological splits, delayed predictors, the label embargo, and training-only LSTM standardization help reduce look-ahead bias. Nevertheless, the EIA data contains historical revisions and the assumed publication delays do not reproduce exact real-time data availability.
+The forecasting design aims to avoid using information that would not have been available at prediction time. Chronological splits, delayed predictors, the label embargo, and training-only standardization for the LSTM and SVR help reduce look-ahead bias. Nevertheless, the EIA data contains historical revisions and the assumed publication delays do not reproduce exact real-time data availability.
 
-The historical test period was inspected during model development, so its results must be interpreted as exploratory rather than as a completely untouched evaluation. Repeated validation and random initialization may also affect the reliability of model selection. The tree-based models were selected using validation MAE, whereas the LSTM was selected using validation RMSE over expanding windows. The tuning budgets and objectives therefore differ, even though the final evaluation dates and available inputs are shared. Finally, the pandemic illustrates the possibility that future demand conditions may differ substantially from the patterns that were represented in training.
+The historical test period was inspected during model development, so its results must be interpreted as exploratory rather than as a completely untouched evaluation. Repeated validation and random initialization may also affect the reliability of model selection. The tree-based models and the SVR were selected using validation MAE, whereas the LSTM was selected using validation RMSE over expanding windows. The tuning budgets and objectives therefore differ, even though the final evaluation dates and available inputs are shared. Finally, the pandemic illustrates the possibility that future demand conditions may differ substantially from the patterns that were represented in training.
 
 For XGBoost specifically, the reported test result is from a single seed, although the five-seed ablation gives a test MAE of $313.10 \pm 2.97$ for the full model, which suggests seed noise is small relative to differences between models. Importance scores for the 26 stacked rows are unreliable because adjacent rows repeat much of the same information, so we rely on the ablation rather than importance plots. The residual and level formulations were nearly tied, so the selected form may differ under another search seed.
-% TODO (group): add model-specific limitations and threats to the shared comparative design.
+
+For the SVR, the best linear and RBF settings differed by less than 0.5 validation MAE, so the choice of kernel is not a robust finding. The SVR is deterministic, so seed variation does not apply. Because it is a weighted sum of the inputs fitted once before 2019, it cannot adjust when the overall demand level shifts. This is a likely reason that 2021, the recovery year, is its weakest year relative to the other models.
+
+For the LSTM, the reported result is from a single seed (42), and neural network results can vary with random initialization. The number of training epochs (26) was chosen on the validation folds and kept fixed when the model was refitted on all pre-test data, so it may not be optimal for the larger refit set. The 2020 demand values also lie far outside the range of the training data, where the behaviour of a neural network is difficult to anticipate.
+
+Several threats apply to the comparison as a whole. First, all results come from one test period of 354 weeks that contains a single extreme event, and a different period could produce a different ranking. Second, we ran ten pairwise Diebold--Mariano tests for each loss without correcting for multiple comparisons, so individual $p$-values near 0.05 should be interpreted cautiously. Third, the test assumes that the loss differences are stationary over time, which is doubtful during 2020. Finally, all four models share the same 12 predictors, so the comparison shows which algorithm makes the best use of this input set, not which would perform best with other information, such as mobility data.
 
 \section{Results}
+\label{sec:results}
 \subsection{Overall Forecasting Performance}
-Table~\ref{tab:results} summarizes the available historical fixed-fit results. Figure~\ref{fig:rmse} provides a visual comparison of RMSE against the baseline methods. The completed algorithms use the same test dates and predictor history. SVR results remain pending.
+Table~\ref{tab:results} summarizes the available historical fixed-fit results. Figure~\ref{fig:rmse} provides a visual comparison of RMSE against the baseline methods. All four algorithms use the same test dates and predictor history.
+% NOTE (Issar): after the SVR commit re-ran final.ipynb, the notebook's XGBoost row reads 310.54 / 472.24 / 0.485 / 3.79. The values below are from an earlier run. The XGBoost owner should decide which to report (the yearly table and prose below use the earlier run too).
 \begin{table}[!ht]
 \caption{Historical fixed-fit test results (2019--2025)}
 \label{tab:results}
@@ -159,7 +240,7 @@ Seasonal naive & 610.46 & 933.75 & -1.015 & 7.44 \\
 XGBoost & 312.34 & 472.49 & 0.484 & 3.81 \\
 Random Forest & 334.94 & 553.93 & 0.291 & 4.21 \\
 LSTM & 335.49 & 562.02 & 0.270 & 4.22 \\
-SVR & -- & -- & -- & -- \\
+SVR & 346.82 & 546.12 & 0.311 & 4.27 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -167,14 +248,17 @@ SVR & -- & -- & -- & -- \\
 \begin{figure}[!ht]
 \centering
 \includegraphics[width=\columnwidth]{figures/rmse_comparison.pdf}
-\caption{Historical RMSE for the currently reported models and baselines. Lower values indicate better performance. SVR is omitted until its results are available.}
+\caption{Historical RMSE for the four models and two baselines. Lower values indicate better performance.}
 \label{fig:rmse}
 \end{figure}
 
-All three completed machine learning models reduce MAE and MAPE relative to persistence and outperform the seasonal naive baseline on all four measures. The random forest and LSTM have RMSE and $R^2$ close to persistence, so their gains are mainly in typical errors rather than in large errors. XGBoost has the lowest MAE, RMSE and MAPE and the highest $R^2$ among the reported models on this split. Because the test period was inspected during development, the XGBoost result is from a single seed, the tuning budgets and selection metrics differ, and we did not test significance, we treat this as a descriptive observation rather than evidence of superiority. A complete ranking requires the remaining SVR evaluation.
+All four machine learning models reduce MAE and MAPE relative to persistence and outperform the seasonal naive baseline on all four measures. The random forest, LSTM and SVR have RMSE and $R^2$ close to persistence, so their gains are mainly in typical errors rather than in large errors. XGBoost has the lowest MAE, RMSE and MAPE and the highest $R^2$ among the four models on this split. The SVR has the highest MAE of the four but the second-lowest RMSE.
+
+To check whether these differences could be due to chance, we applied the Diebold--Mariano test~\cite{diebold1995comparing} with the small-sample correction of Harvey et al.~\cite{harvey1997testing} to each pair of weekly forecast errors, using both squared and absolute errors. All four models had significantly lower absolute error than persistence ($p \le 0.011$), but only XGBoost also had significantly lower squared error ($p = 0.003$). XGBoost was significantly better than the SVR on both losses ($p = 0.020$ and $0.005$). Its advantage over the random forest and LSTM was borderline ($0.044 \le p \le 0.070$). The random forest, LSTM and SVR could not be distinguished from one another ($p > 0.25$). Because the test period was inspected during development and the tuning budgets and selection metrics differ, we still treat this ranking as descriptive rather than as evidence of general superiority.
 
 \subsection{XGBoost Results}
 On the exploratory 2019--2025 test period, the fixed XGBoost model obtained an MAE of 312.34, an RMSE of 472.49, an $R^2$ of 0.484 and a MAPE of 3.81\%. This is lower error than persistence (397.91, 552.88, 0.294, 4.74\%) and the seasonal naive baseline (610.46, 933.75, $-1.015$, 7.44\%) on all four measures. Compared with the random forest and LSTM values in Table~\ref{tab:results}, XGBoost has lower MAE and RMSE on this split. We report this as a descriptive observation only: As the models used different tuning budgets and selection metrics, the test period was inspected during development, and we did not test whether the differences are statistically significant.
+% NOTE (Issar): final.ipynb Section 5.3 now runs Diebold--Mariano tests, summarized in Section IV-A of this report. The XGBoost owner may want to update the sentence above.
 
 Table~\ref{tab:xgbyearly} shows that the XGBoost MAE was below persistence in every test year, and below the seasonal naive baseline in every year except 2025. However, Errors rose sharply in 2020. Excluding the 22 weeks from March to July 2020, which we examined as a descriptive sensitivity check rather than a result to select models on, XGBoost obtained an MAE of 280.20 and RMSE of 347.87, compared with 370.29 and 473.31 respectively for persistence. Therefore, XGBoost's advantage over persistence does not depend on the pandemic weeks. In the forecast plot, XGBoost predictions are smoother than the actual series and did not follow the April 2020 collapse in demand to its lowest values (the lowest actual demand was 5,065 in the week of April 3, 2020, whereas the lowest XGBoost forecast was 6,262 thousand barrels per day), which is consistent with a tree model that cannot extrapolate beyond the range of its training targets.
 
@@ -218,23 +302,74 @@ WTI crude & $-0.2$ & $-0.3$ \\
 \end{tabular}
 \end{table}
 
+\subsection{LSTM Results}
+On the exploratory 2019--2025 test period, the fixed LSTM obtained an MAE of 335.49, an RMSE of 562.02, an $R^2$ of 0.270 and a MAPE of 4.22\%. Its MAE is 15.7\% lower than persistence, and this difference is significant ($p = 0.003$). Its RMSE, however, is slightly higher than that of persistence (552.88), although that difference is not significant ($p = 0.870$). The LSTM MAE was below persistence in six of the seven test years. The exception was 2020 (663.0 versus 507.8). Excluding the same 22 weeks from March to July 2020 used for XGBoost and the SVR, the LSTM obtained an MAE of 276.54 and an RMSE of 348.92, compared with 370.29 and 473.31 for persistence, so its advantage in ordinary weeks does not depend on the pandemic period.
+
+Figure~\ref{fig:avp}(b) shows why 2020 dominates its error. The LSTM forecasts declined only slowly during the collapse: its lowest 2020 forecast was 8,230 thousand barrels per day (week of May 15), whereas actual demand fell to 5,065 in the week of April 3. In the week of April 17, for example, the latest available demand was 5,065 but the LSTM forecast 8,868. The network was fitted once on pre-2019 data, in which weekly demand never fell below 6,321, so it had no examples of a fall of this size. About two-thirds (66.5\%) of its squared test error comes from 2020.
+
+A supplementary run that refits the same LSTM every 52 weeks, using only labels that had been released by each refit date, reduced the MAE to 330.46 and the RMSE to 558.45. We do not include it in the main comparison because the other models were not retrained, but it suggests that periodic retraining could help (Section~\ref{sec:conclusions}).
+
+\subsection{SVR Results}
+On the exploratory 2019--2025 test period, the fixed SVR obtained an MAE of 346.82, an RMSE of 546.12, an $R^2$ of 0.311 and a MAPE of 4.27\%. Its MAE is 12.8\% lower than persistence, and this difference is significant ($p = 0.011$). Its RMSE is only slightly lower than persistence (552.88), and that difference is not significant ($p = 0.883$). Compared with the other models in Table~\ref{tab:results}, the SVR has the highest MAE, but its RMSE is lower than that of the random forest and LSTM. Neither difference is significant.
+
+Table~\ref{tab:svryearly} shows that the SVR MAE was below persistence in five of the seven test years, but above it in 2020 and 2021. Excluding the same 22 weeks from March to July 2020 used for XGBoost, the SVR obtained an MAE of 303.53 and an RMSE of 391.79, compared with 370.29 and 473.31 for persistence, so its advantage in ordinary weeks does not depend on the pandemic period. During the collapse, however, the SVR forecasts stayed well above actual demand. Its lowest forecast was 7,478 thousand barrels per day (week of May 1, 2020), whereas actual demand fell to 5,065 in the week of April 3. Although the model predicts a change from the latest demand, its weights, fitted to pre-2019 data, appear to expect demand to return quickly toward its usual level after a large drop. For example, in the week of April 17 it forecast 8,386 when the latest available demand was 5,065 and actual demand was 5,311. It therefore predicted a much faster recovery than actually occurred. 2020 accounts for 56\% of the SVR's squared test error. 2021 is also weak: the model fitted before 2019 has no information about the post-2020 recovery.
+
+\begin{table}[!ht]
+\caption{SVR yearly test MAE (thousand barrels/day)}
+\label{tab:svryearly}
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Year & SVR & Persistence \\
+\midrule
+2019 & 206.6 & 280.3 \\
+2020 & 589.1 & 507.8 \\
+2021 & 450.8 & 375.4 \\
+2022 & 320.0 & 427.5 \\
+2023 & 308.3 & 424.2 \\
+2024 & 254.1 & 374.8 \\
+2025 & 267.1 & 370.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Linear and RBF kernels reached almost the same validation error (Table~\ref{tab:svrval}), and the linear kernel was selected. Within this input design, we therefore found no evidence that a nonlinear SVR adds value. The consistent benefit of predicting a change rather than the level of demand, for both the SVR and XGBoost, suggests that anchoring forecasts to the latest observation is more important than the choice of kernel.
+
 \subsection{Error Analysis and Discussion}
-We examined errors over time to understand why the overall metrics lead to different conclusions. Figure~\ref{fig:yearly} shows yearly MAE for the completed models and for persistence. The pronounced rise in errors in 2020 coincides with the pandemic and the accompanying changes in National travel behaviour. The fixed LSTM had lower yearly RMSE than persistence in six of the seven calendar years represented in the test set, but approximately two-thirds of its squared error came from 2020. The XGBoost yearly error analysis also shows a substantial increase in errors during this period. These findings suggest that demand disruptions are a shared forecasting challenge, rather than a limitation unique to recurrent networks.
+We examined errors over time to understand why the overall metrics lead to different conclusions. Figure~\ref{fig:yearly} shows yearly MAE for the four models and for persistence. The pronounced rise in errors in 2020 coincides with the pandemic and the accompanying changes in national travel behaviour. The fixed LSTM had lower yearly RMSE than persistence in six of the seven calendar years represented in the test set, but approximately two-thirds of its squared error came from 2020. The XGBoost yearly error analysis also shows a substantial increase in errors during this period. The SVR shows the same pattern (56\% of its squared error comes from 2020), and it also remained worse than persistence in 2021. These findings suggest that demand disruptions are a shared forecasting challenge, rather than a limitation unique to recurrent networks.
+
+Figure~\ref{fig:avp} compares the four forecasts with actual demand. Outside 2020 the forecasts follow the seasonal pattern closely and differ little from one another, which is consistent with the small and mostly non-significant differences between the random forest, LSTM and SVR. During the collapse (Fig.~\ref{fig:avp}(b)), no model followed demand down to its lowest values. XGBoost came closest, while the LSTM and SVR forecasts remained well above actual demand for several weeks. Because each model was fitted only on pre-2019 data, none had seen a fall of this size, and their forecasts stayed close to the range of demand observed in training. This explains why the gains over persistence appear mainly in MAE: in ordinary weeks the models improve on persistence, but in the weeks of largest change they can be further from the actual value than simply repeating the latest observation. Over 2020 as a whole, every model except XGBoost had a higher MAE than persistence (Fig.~\ref{fig:yearly}).
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{figures/yearly_mae.pdf}
-\caption{Yearly MAE for the completed fixed-fit models and persistence. The 2019 data cover only the shared test weeks. XGBoost values are from the saved notebook output; random forest values were reproduced using its selected settings and the frozen data.}
+\caption{Yearly MAE for the four fixed-fit models and persistence. The 2019 data cover only the shared test weeks. All values are from the final project notebook.}
 \label{fig:yearly}
 \end{figure}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/actual_vs_predicted.pdf}
+\caption{Actual weekly gasoline demand and the four fixed-fit forecasts. (a) The full 2019--2025 test period; the shaded area marks the 22 weeks from March to July 2020 excluded in the sensitivity checks. (b) 2020 only. All forecasts are from the final project notebook.}
+\label{fig:avp}
+\end{figure*}
 
-% TODO (group): include SVR errors when its evaluation is complete and add a shared actual-versus-predicted plot using aligned prediction files.
 % Earlier LSTM experiments and the supplementary holdout evaluation remain in the repository.
 
 \section{Conclusions and Future Work}
-The completed experiments indicate that different machine learning approaches can improve typical forecasts relative to simple historical baselines, but the advantage is less consistent during exceptional disruptions. The comparison illustrates why model complexity alone is not sufficient to ensure better forecasts and why both average and large-error measures are needed to assess practical usefulness. Future work could explore mobility and economic indicators to better represent changing demand conditions, use historical data as originally released, and evaluate periodic retraining under a common protocol for all four algorithms. An additional shared evaluation period would help assess generalization.
-% TODO (group): finalize the conclusions with reference to RO1--RO3 once SVR is available.
+\label{sec:conclusions}
+This study compared XGBoost, random forest, LSTM and SVR forecasts of next-week U.S. gasoline demand under one shared protocol that controls when information becomes available. With reference to the research objectives, we draw the following conclusions.
+
+\textbf{RO1:} On the shared test weeks, XGBoost was the most accurate model on all four measures. Its advantage was significant against the SVR and borderline against the random forest and LSTM, while those three models could not be distinguished from one another.
+
+\textbf{RO2:} All four models significantly reduced typical (absolute) errors relative to persistence and clearly outperformed the seasonal naive baseline, but only XGBoost also significantly reduced squared errors. Machine learning therefore improves ordinary weekly forecasts, but most of the improvement is in typical rather than large errors.
+
+\textbf{RO3:} Errors for every model were concentrated in the 2020 collapse, and the models fitted once before 2019 also struggled in the 2021 recovery. Forecasting the change from the latest demand helped both XGBoost and the SVR, whereas a nonlinear SVR kernel did not.
+
+\textbf{Lessons learnt:} First, a simple baseline is hard to beat on large errors: persistence matched three of the four models on RMSE, which we would have missed had we reported MAE alone. Second, the comparison was only meaningful because all models used the same target weeks, release-lagged predictors and embargo, and the remaining differences in tuning still limit how strongly the models can be ranked. Third, overall metrics hide when models fail, and the year-by-year analysis was needed to see that a single period dominated the results. Finally, greater model flexibility did not translate into greater accuracy: the recurrent network did not outperform the other models, and the choice of target formulation mattered more than the choice of kernel.
+
+\textbf{Future work:} The models could be given indicators that respond to sudden change, such as mobility or economic activity data~\cite{ou2020machine}. Periodic retraining should be evaluated under a common schedule for all four algorithms, since the supplementary annually retrained LSTM already reduced its MAE. The data could also be rebuilt from historical releases as originally published, to remove the effect of revisions. Finally, all four models should be evaluated on a period not used during development, such as 2026, to confirm whether the ranking generalizes.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs,refs-lstm}
