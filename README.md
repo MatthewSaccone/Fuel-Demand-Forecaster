@@ -7,10 +7,11 @@ A Western University group machine-learning project comparing XGBoost, Random Fo
 | Resource | Purpose |
 |---|---|
 | [Final notebook](final.ipynb) | Shared data, feature engineering, model implementations and comparison |
-| [Results](results/README.md) | Final LSTM tables, predictions and report-ready plots |
+| [Results](results/README.md) | Final LSTM and SVR tables, predictions and report-ready plots |
 | [Dataset](dataset/README.md) | Frozen data, sources, units and preprocessing |
 | [Experimental protocol](docs/CONTRIBUTING.md) | Model-owner instructions and fair evaluation rules |
 | [LSTM methodology](docs/LSTM-FINAL.md) | Selected architecture and reproduction commands |
+| [SVR methodology](docs/SVR-FINAL.md) | SVR inputs, tuning and results |
 | [Experiment archive](docs/experiments/README.md) | Previous trials, metrics, configurations and predictions |
 
 ## Quick start
@@ -73,7 +74,7 @@ outputs/              Local generated runs (ignored by Git)
 | LSTM | Matthew S. |
 | SVR | Issar |
 
-The LSTM is implemented and evaluated. The other model cells in the inspected snapshot were placeholders; owners should complete their own sections following [the shared protocol](docs/CONTRIBUTING.md). No unmeasured cross-model ranking is reported.
+All four models are implemented in the [final notebook](final.ipynb) with the same 312 lagged inputs, the same fit/validation split and a single fit before the test period. Section 5 compares them. XGBoost is the most accurate (test MAE 310.5); the Random Forest, LSTM and SVR are statistically tied (MAE 335–347); all four beat the persistence baseline on typical weekly error.
 
 ## Reproduce the final LSTM
 

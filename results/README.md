@@ -32,3 +32,7 @@ This directory is the tracked evidence for the selected LSTM. Other algorithms s
 [RMSE comparison](lstm/holdout/rmse.png)
 
 The 48-week period is shorter than the 52-week refit schedule, so one fit occurs. Historical persistence still has the lowest RMSE; the LSTM wins MAE/MAPE and beats both baselines in 2026. No comparisons with the other three ML algorithms have been established. Data are EIA revised historical values, not real-time vintages. For earlier experiments see [the archive](../docs/experiments/README.md), for methodology see [the final LSTM guide](../docs/LSTM-FINAL.md), and for frozen parameters see [configuration](../configs/lstm_final.json).
+
+## SVR
+
+The SVR uses the shared 312-column inputs and fit/validation split, like XGBoost and the Random Forest. It is tuned and evaluated inside the [final notebook](../final.ipynb) (section 4.4), which takes about 15 seconds, so no separate result files are kept. 2019–2025 test (exploratory): MAE 346.82, RMSE 546.12, R² 0.311, MAPE 4.27%. See [SVR methodology](../docs/SVR-FINAL.md).
