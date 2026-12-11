@@ -61,7 +61,7 @@ def validate_series(series: pd.Series, name: str) -> pd.Series:
         raise ValueError(f'{name}: missing, invalid or duplicate dates')
     series = pd.to_numeric(series, errors='raise').sort_index().astype(float)
     expected = 0 if SERIES[name][2] == 'Monday' else 4
-    if not (series.index.dayofweek == expected).all():
+    if not (series.index.day_of_week == expected).all():
         raise ValueError(f'{name}: unexpected observation weekday')
     valid = series.dropna()
     if valid.empty or not np.isfinite(valid).all():
@@ -117,7 +117,7 @@ def build_dataset(raw: dict[str, pd.Series], start: str = START, end: str = END)
     can be filled with previously observed values (max two weeks).
     """
     start, end = pd.Timestamp(start), pd.Timestamp(end)
-    if start > end or start.dayofweek != 4 or end.dayofweek != 4:
+    if start > end or start.day_of_week != 4 or end.day_of_week != 4:
         raise ValueError('Start/end must be ordered Fridays')
     aligned = {}
     for name in SERIES:
@@ -143,7 +143,7 @@ def build_dataset(raw: dict[str, pd.Series], start: str = START, end: str = END)
     for name in SERIES:
         if name != TARGET:
             f[f'{name}_lag_2'] = base[name].shift(2)
-    angle = 2 * np.pi * (index.dayofyear.to_numpy() - 1) / 365.2425
+    angle = 2 * np.pi * (index.day_of_year.to_numpy() - 1) / 365.2425
     f['week_sin'], f['week_cos'] = np.sin(angle), np.cos(angle)
     holidays = USFederalHolidayCalendar().holidays(index[0] - pd.Timedelta(days=6), index[-1])
     # A week is Saturday through Friday; map observed federal holidays to Friday.

@@ -39,11 +39,14 @@ def load_config(path=CONFIG):
 
 
 def verify_base(frame, record):
+    # Hashes are taken after rounding to 8 decimals: CSV float parsing differs in the last
+    # bit across platforms and pandas versions, so exact hashes (base_hash, pretest_hash,
+    # recorded on Linux with pandas 2.2.3) are kept only as provenance.
     split = int(len(frame) * .8)
     if (len(frame) != record['base_rows'] or str(frame.index[-1].date()) != record['base_end']
             or str(frame.index[0].date()) != record['base_start']
-            or fingerprint(frame.iloc[:split-EMBARGO]) != record['pretest_hash']
-            or fingerprint(frame) != record['base_hash']):
+            or fingerprint(frame.iloc[:split-EMBARGO].round(8)) != record['pretest_hash_rounded8']
+            or fingerprint(frame.round(8)) != record['base_hash_rounded8']):
         raise ValueError('Dataset differs from frozen experiment. Restore the original processed CSV; do not refresh data for reproduction.')
     return split
 

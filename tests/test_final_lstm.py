@@ -19,7 +19,7 @@ def sample():
     idx = pd.date_range('2000-01-07', periods=180, freq='W-FRI', name='date')
     frame = pd.DataFrame({col: np.arange(len(idx), dtype=float)+100+i for i,col in enumerate([f.TARGET,*f.FEATURES])},index=idx)
     c = f.load_config()
-    c.update(base_start=str(idx[0].date()),base_end=str(idx[-1].date()),base_rows=len(idx),base_hash=f.fingerprint(frame),pretest_hash=f.fingerprint(frame.iloc[:int(len(frame)*.8)-f.EMBARGO]))
+    c.update(base_start=str(idx[0].date()),base_end=str(idx[-1].date()),base_rows=len(idx),base_hash_rounded8=f.fingerprint(frame.round(8)),pretest_hash_rounded8=f.fingerprint(frame.iloc[:int(len(frame)*.8)-f.EMBARGO].round(8)))
     return frame,c
 
 

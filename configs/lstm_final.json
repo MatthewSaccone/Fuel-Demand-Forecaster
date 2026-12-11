@@ -5,6 +5,8 @@
   "base_rows": 1769,
   "pretest_hash": "a535e1f2ddd1a370eb48b419430746899f6304e8ad98ce790363905910844c55",
   "base_hash": "1c89873abdc4e03d37a37fcd5973ed08bd2ed78a0527925656c13e70c43f64b4",
+  "pretest_hash_rounded8": "1bb8792d0782e4fb7cf3097e8d565c3e0a7f77f2f8b7fdf1c0d145e9a520a5af",
+  "base_hash_rounded8": "a977395cdc754f2cb06c891b9a5da72ba4533b7359bcaf85785f1359f3e5e17c",
   "extended_hash_rounded8": "d5c31ab93b22ba1c475a655fc89f7c7e85cd0e836b7a1231b7fa5ddc22d9716b",
   "holdout_end": "2026-11-27",
   "holdout_rows": 48,
