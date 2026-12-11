@@ -103,6 +103,9 @@ def validation_folds(n, count=2, max_lookback=52):
 
 
 def fingerprint(frame):
+    # pandas 3 parses dates as datetime64[us]; hash in ns so fingerprints match those recorded under pandas 2.
+    if isinstance(frame.index, pd.DatetimeIndex):
+        frame = frame.set_axis(frame.index.as_unit('ns'))
     return hashlib.sha256(pd.util.hash_pandas_object(frame, index=True).to_numpy().tobytes()).hexdigest()
 
 
